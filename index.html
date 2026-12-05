@@ -9,7 +9,7 @@
       window.location.replace("http://localhost/pharmaci_test/");
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=professional-font">
+  <link rel="stylesheet" href="style.css?v=public-demo">
 </head>
 <body class="login-required">
 
@@ -31,6 +31,7 @@
   </nav>
 
   <main>
+    <p class="demo-notice" id="demo-notice" data-i18n="demoNotice" hidden></p>
     <section id="home" class="page">
   <div class="welcome">
     <div class="logo">+</div>
@@ -285,6 +286,7 @@
           <label for="login-password" data-i18n="password"></label>
           <input id="login-password" name="password" type="password" autocomplete="current-password" required>
           <button type="submit" data-i18n="login"></button>
+          <button type="button" class="demo-login-button" id="demo-login-button" onclick="handleDemoLogin()" data-i18n="demoLogin"></button>
           <p class="login-message" id="login-message" role="status" aria-live="polite"></p>
           <p class="login-demo-note" data-i18n="loginAccessNote"></p>
         </form>
@@ -334,11 +336,13 @@
         returnSaveError: "تۆمارکردنی کاڵای گەڕێندراو سەرکەوتوو نەبوو.",
         returnLoadError: "خوێندنەوەی تۆمارەکانی گەڕاندنەوە سەرکەوتوو نەبوو.",
         login: "چوونەژوورەوە", username: "ناوی بەکارهێنەر", password: "وشەی نهێنی",
+        demoLogin: "کردنەوەی تاقیکردنەوەی خوێندنەوە",
+        demoNotice: "ئەمە تاقیکردنەوەیە؛ تەنها داتای نموونەیی پیشان دەدرێت و گۆڕانکاری ناچالاکە.",
         pharmacyName: "دەرمانخانەی سەروەران",
         loginSubtitle: "خزمەتگوزاریی دەرمانی و چاودێریی تەندروستی",
         loginFormSubtitle: "بۆ بەردەوامبوون بچۆ ژوورەوە",
         openAllDay: "٢٤ کاژێر کراوەیە",
-        loginAccessNote: "تەنها بەکارهێنەری ڕێگەپێدراو دەتوانێت بچێتە ژوورەوە.",
+        loginAccessNote: "هەژماری بارزان تایبەتە. بۆ بینینی سیستەم، تاقیکردنەوەی خوێندنەوە بەکاربهێنە.",
         loginInvalid: "ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە.",
         loginSystemError: "نەتوانرا پەیوەندی بە سیستەمی چوونەژوورەوە بکرێت.",
         logout: "چوونەدەرەوە",
@@ -439,11 +443,13 @@
         returnSaveError: "Could not save the returned item.",
         returnLoadError: "Could not load returned item records.",
         login: "Login", username: "Username", password: "Password",
+        demoLogin: "Open read-only demo",
+        demoNotice: "Read-only demo: sample data only. Changes are disabled.",
         pharmacyName: "Sarwaran Pharmacy",
         loginSubtitle: "Pharmacy and healthcare services",
         loginFormSubtitle: "Sign in to continue",
         openAllDay: "Open 24 hours",
-        loginAccessNote: "Only the authorized user can sign in.",
+        loginAccessNote: "The Barzan account is private. Use the read-only demo to explore sample data.",
         loginInvalid: "The username or password is incorrect.",
         loginSystemError: "Could not contact the sign-in service.",
         logout: "Log out",
@@ -512,6 +518,8 @@
     let checkoutCart = [];
     let salesRecords = [];
     let salesLoaded = false;
+    let isAuthenticated = false;
+    let isDemoMode = false;
     try {
       const savedLang = localStorage.getItem("lang");
       if (savedLang && Object.prototype.hasOwnProperty.call(T, savedLang)) {
@@ -554,29 +562,41 @@
 async function handleLogin(event) {
   event.preventDefault();
   const form = event.currentTarget;
+  await authenticate(form.elements.username.value, form.elements.password.value);
+}
+
+async function handleDemoLogin() {
+  await authenticate("demo", "");
+}
+
+async function authenticate(username, password) {
+  const form = document.querySelector(".login-card");
   const message = document.getElementById("login-message");
   const submitButton = form.querySelector('button[type="submit"]');
+  const demoButton = document.getElementById("demo-login-button");
   message.textContent = "";
   submitButton.disabled = true;
+  demoButton.disabled = true;
 
   try {
     const response = await fetch("api/login.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: form.elements.username.value,
-        password: form.elements.password.value
-      })
+      body: JSON.stringify({ username, password })
     });
     if (response.status === 401) {
       message.textContent = T[lang].loginInvalid;
       return;
     }
     if (!response.ok) throw new Error(`Login API returned HTTP ${response.status}`);
+    const result = await response.json();
+    if (result.authenticated !== true) throw new Error("The login response is invalid.");
 
+    setAppSessionMode(result.demo === true);
     document.body.classList.remove("login-required");
     form.reset();
     showPage("home", document.querySelector('nav button[data-page="home"]'));
+    renderReturnedGoods();
     await loadCatalog();
     await loadSalesHistory();
   } catch (error) {
@@ -584,7 +604,18 @@ async function handleLogin(event) {
     message.textContent = T[lang].loginSystemError;
   } finally {
     submitButton.disabled = false;
+    demoButton.disabled = false;
   }
+}
+
+function setAppSessionMode(demo) {
+  isAuthenticated = true;
+  isDemoMode = demo;
+  checkoutCart = [];
+  salesRecords = [];
+  salesLoaded = false;
+  document.body.classList.toggle("demo-mode", demo);
+  document.getElementById("demo-notice").hidden = !demo;
 }
 
 async function checkLoginSession() {
@@ -594,8 +625,10 @@ async function checkLoginSession() {
     const result = await response.json();
     if (!result.authenticated) return;
 
+    setAppSessionMode(result.demo === true);
     document.body.classList.remove("login-required");
     showPage("home", document.querySelector('nav button[data-page="home"]'));
+    renderReturnedGoods();
     await loadCatalog();
     await loadSalesHistory();
   } catch (error) {
@@ -608,6 +641,13 @@ async function logout() {
   try {
     const response = await fetch("api/logout.php", { method: "POST" });
     if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
+    isAuthenticated = false;
+    isDemoMode = false;
+    checkoutCart = [];
+    salesRecords = [];
+    salesLoaded = false;
+    document.body.classList.remove("demo-mode");
+    document.getElementById("demo-notice").hidden = true;
     document.body.classList.add("login-required");
     showPage("login", null);
     document.getElementById("login-username").focus();
@@ -623,6 +663,7 @@ function getLocalDateValue() {
 }
 
 function readReturnedGoods() {
+  if (!isAuthenticated || isDemoMode) return [];
   const returnedGoods = JSON.parse(localStorage.getItem("returnedGoods") || "[]");
   if (!Array.isArray(returnedGoods) || returnedGoods.some(item =>
     !item || typeof item.item !== "string" || typeof item.reason !== "string" ||
@@ -670,6 +711,7 @@ function renderReturnedGoods() {
 
 function recordReturnedGoods(event) {
   event.preventDefault();
+  if (!isAuthenticated || isDemoMode) return;
   const form = event.currentTarget;
   const formData = new FormData(form);
   const item = {
@@ -700,6 +742,7 @@ function recordReturnedGoods(event) {
 }
 
 function readMedicineOrders() {
+  if (!isAuthenticated || isDemoMode) return [];
   const orders = JSON.parse(localStorage.getItem("medicineOrders") || "[]");
   if (!Array.isArray(orders) || orders.some(order =>
     !order || typeof order.item !== "string" || typeof order.date !== "string" ||
@@ -712,6 +755,7 @@ function readMedicineOrders() {
 }
 
 function readStockLevels() {
+  if (!isAuthenticated || isDemoMode) return {};
   const stockLevels = JSON.parse(localStorage.getItem("medicineStock") || "{}");
   if (!stockLevels || typeof stockLevels !== "object" || Array.isArray(stockLevels) ||
     Object.values(stockLevels).some(quantity => !Number.isInteger(quantity) || quantity < 0)) {
@@ -823,6 +867,7 @@ function renderMedicineOrders() {
 
 function recordMedicineOrder(event) {
   event.preventDefault();
+  if (!isAuthenticated || isDemoMode) return;
   const form = event.currentTarget;
   const formData = new FormData(form);
   const order = {
@@ -854,6 +899,7 @@ function recordMedicineOrder(event) {
 }
 
 function receiveMedicineOrder(event) {
+  if (!isAuthenticated || isDemoMode) return;
   const deleteButton = event.target.closest(".order-delete-button");
   if (deleteButton) {
     deleteReceivedMedicineOrder(deleteButton);
@@ -899,6 +945,7 @@ function receiveMedicineOrder(event) {
 }
 
 function deleteReceivedMedicineOrder(button) {
+  if (!isAuthenticated || isDemoMode) return;
   const orderIndex = Number(button.dataset.orderIndex);
   if (!window.confirm(T[lang].confirmDeleteReceivedOrder)) return;
 
@@ -1049,6 +1096,7 @@ async function renderExpiredBatches() {
 }
 
 async function renderMedicineImages() {
+  if (isDemoMode) return;
   const cards = Array.from(document.querySelectorAll(".medicine-item"));
   let nextCard = 0;
 
@@ -1279,6 +1327,7 @@ function renderCheckoutCart() {
 }
 
 function addProductToCart(productId) {
+  if (!isAuthenticated || isDemoMode) return;
   const product = inventoryProducts.find(item => Number(item.product_id) === productId);
   const status = document.getElementById("checkout-status");
   if (!product || Number(product.stock) < 1) {
@@ -1303,6 +1352,7 @@ function addProductToCart(productId) {
 
 function addCheckoutItem(event) {
   event.preventDefault();
+  if (!isAuthenticated || isDemoMode) return;
   const form = event.currentTarget;
   const productId = Number(form.elements.product_id.value);
   const quantity = Number(form.elements.quantity.value);
@@ -1327,6 +1377,7 @@ function addCheckoutItem(event) {
 }
 
 async function completeCheckout() {
+  if (!isAuthenticated || isDemoMode) return;
   const status = document.getElementById("checkout-status");
   const button = document.getElementById("checkout-button");
   if (checkoutCart.length === 0) {
@@ -1559,6 +1610,7 @@ tick();
       });
     });
     document.getElementById("checkout-cart-rows").addEventListener("click", event => {
+      if (!isAuthenticated || isDemoMode) return;
       const button = event.target.closest("[data-remove-product]");
       if (!button) return;
       const productId = Number(button.dataset.removeProduct);
@@ -1569,7 +1621,6 @@ tick();
     document.getElementById("report-date-filter").addEventListener("change", renderActualSales);
     document.getElementById("return-form").elements.date.value = getLocalDateValue();
     document.getElementById("medicine-order-form").elements.date.value = getLocalDateValue();
-    renderMedicineOrders();
     renderOutOfStock();
     checkLoginSession();
   </script>

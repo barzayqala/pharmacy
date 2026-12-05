@@ -7,6 +7,12 @@ require __DIR__ . '/auth.php';
 require_authenticated_user();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (is_demo_user()) {
+        require __DIR__ . '/demo_data.php';
+        echo json_encode(['sales' => demo_sales()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     try {
         $pdo = require __DIR__ . '/db.php';
         $statement = $pdo->query(
@@ -40,6 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['error' => 'Use GET to list sales or POST to check out.']);
     exit;
 }
+
+require_write_access();
 
 $payload = json_decode(file_get_contents('php://input'), true);
 $items = is_array($payload) ? ($payload['items'] ?? null) : null;

@@ -6,6 +6,12 @@ header('Content-Type: application/json; charset=utf-8');
 require __DIR__ . '/auth.php';
 require_authenticated_user();
 
+if (is_demo_user()) {
+    require __DIR__ . '/demo_data.php';
+    echo json_encode(demo_expired_batches(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 try {
     $pdo = require __DIR__ . '/db.php';
     $statement = $pdo->query(

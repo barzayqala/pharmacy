@@ -13,6 +13,16 @@ $payload = json_decode(file_get_contents('php://input'), true);
 $username = is_array($payload) ? ($payload['username'] ?? null) : null;
 $password = is_array($payload) ? ($payload['password'] ?? null) : null;
 
+if ($username === 'demo' && $password === '') {
+    require __DIR__ . '/auth.php';
+    start_app_session();
+    session_regenerate_id(true);
+    $_SESSION = ['username' => 'demo', 'demo_mode' => true];
+
+    echo json_encode(['authenticated' => true, 'username' => 'Demo', 'demo' => true]);
+    exit;
+}
+
 if ($username !== 'Barzan' || !is_string($password)) {
     http_response_code(401);
     echo json_encode(['error' => 'Invalid username or password.']);
@@ -39,10 +49,12 @@ try {
     require __DIR__ . '/auth.php';
     start_app_session();
     session_regenerate_id(true);
-    $_SESSION['user_id'] = (int) $user['user_id'];
-    $_SESSION['username'] = 'Barzan';
+    $_SESSION = [
+        'user_id' => (int) $user['user_id'],
+        'username' => 'Barzan',
+    ];
 
-    echo json_encode(['authenticated' => true, 'username' => 'Barzan']);
+    echo json_encode(['authenticated' => true, 'username' => 'Barzan', 'demo' => false]);
 } catch (Throwable $error) {
     error_log('Could not sign in: ' . $error->getMessage());
     http_response_code(500);
