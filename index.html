@@ -9,7 +9,7 @@
       window.location.replace("http://localhost/pharmaci_test/");
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=public-demo">
+  <link rel="stylesheet" href="style.css?v=public-demo-netlify">
 </head>
 <body class="login-required">
 
@@ -338,6 +338,7 @@
         login: "چوونەژوورەوە", username: "ناوی بەکارهێنەر", password: "وشەی نهێنی",
         demoLogin: "کردنەوەی تاقیکردنەوەی خوێندنەوە",
         demoNotice: "ئەمە تاقیکردنەوەیە؛ تەنها داتای نموونەیی پیشان دەدرێت و گۆڕانکاری ناچالاکە.",
+        netlifyLoginUnavailable: "چوونەژوورەوەی هەژماری تایبەت لەم وێبسایتەدا بەردەست نییە.",
         pharmacyName: "دەرمانخانەی سەروەران",
         loginSubtitle: "خزمەتگوزاریی دەرمانی و چاودێریی تەندروستی",
         loginFormSubtitle: "بۆ بەردەوامبوون بچۆ ژوورەوە",
@@ -445,6 +446,7 @@
         login: "Login", username: "Username", password: "Password",
         demoLogin: "Open read-only demo",
         demoNotice: "Read-only demo: sample data only. Changes are disabled.",
+        netlifyLoginUnavailable: "Private account sign-in is unavailable on this public demo.",
         pharmacyName: "Sarwaran Pharmacy",
         loginSubtitle: "Pharmacy and healthcare services",
         loginFormSubtitle: "Sign in to continue",
@@ -520,6 +522,9 @@
     let salesLoaded = false;
     let isAuthenticated = false;
     let isDemoMode = false;
+    const isNetlifyStaticSite = window.location.hostname.endsWith(".netlify.app");
+    let staticDemoData = null;
+    if (isNetlifyStaticSite) document.body.classList.add("netlify-static-demo");
     try {
       const savedLang = localStorage.getItem("lang");
       if (savedLang && Object.prototype.hasOwnProperty.call(T, savedLang)) {
@@ -561,11 +566,31 @@
 
 async function handleLogin(event) {
   event.preventDefault();
+  if (isNetlifyStaticSite) {
+    document.getElementById("login-message").textContent = T[lang].netlifyLoginUnavailable;
+    return;
+  }
   const form = event.currentTarget;
   await authenticate(form.elements.username.value, form.elements.password.value);
 }
 
 async function handleDemoLogin() {
+  if (isNetlifyStaticSite) {
+    const demoButton = document.getElementById("demo-login-button");
+    const message = document.getElementById("login-message");
+    demoButton.disabled = true;
+    message.textContent = "";
+    try {
+      await loadStaticDemoData();
+      await enterApplication(true);
+    } catch (error) {
+      console.error("Could not load the public demo.", error);
+      message.textContent = T[lang].loginSystemError;
+    } finally {
+      demoButton.disabled = false;
+    }
+    return;
+  }
   await authenticate("demo", "");
 }
 
@@ -592,13 +617,7 @@ async function authenticate(username, password) {
     const result = await response.json();
     if (result.authenticated !== true) throw new Error("The login response is invalid.");
 
-    setAppSessionMode(result.demo === true);
-    document.body.classList.remove("login-required");
-    form.reset();
-    showPage("home", document.querySelector('nav button[data-page="home"]'));
-    renderReturnedGoods();
-    await loadCatalog();
-    await loadSalesHistory();
+    await enterApplication(result.demo === true);
   } catch (error) {
     console.error("Could not sign in.", error);
     message.textContent = T[lang].loginSystemError;
@@ -606,6 +625,16 @@ async function authenticate(username, password) {
     submitButton.disabled = false;
     demoButton.disabled = false;
   }
+}
+
+async function enterApplication(demo) {
+  setAppSessionMode(demo);
+  document.body.classList.remove("login-required");
+  document.querySelector(".login-card").reset();
+  showPage("home", document.querySelector('nav button[data-page="home"]'));
+  renderReturnedGoods();
+  await loadCatalog();
+  await loadSalesHistory();
 }
 
 function setAppSessionMode(demo) {
@@ -619,6 +648,7 @@ function setAppSessionMode(demo) {
 }
 
 async function checkLoginSession() {
+  if (isNetlifyStaticSite) return;
   try {
     const response = await fetch("api/session.php");
     if (!response.ok) throw new Error(`Session API returned HTTP ${response.status}`);
@@ -639,8 +669,10 @@ async function checkLoginSession() {
 
 async function logout() {
   try {
-    const response = await fetch("api/logout.php", { method: "POST" });
-    if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
+    if (!isNetlifyStaticSite) {
+      const response = await fetch("api/logout.php", { method: "POST" });
+      if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
+    }
     isAuthenticated = false;
     isDemoMode = false;
     checkoutCart = [];
@@ -660,6 +692,40 @@ async function logout() {
 function getLocalDateValue() {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+async function loadStaticDemoData() {
+  if (staticDemoData) return staticDemoData;
+
+  const response = await fetch("demo-data.json");
+  if (!response.ok) throw new Error(`Demo data returned HTTP ${response.status}`);
+  const data = await response.json();
+  if (
+    !data ||
+    !Array.isArray(data.products) ||
+    !Array.isArray(data.expired_batches) ||
+    !Array.isArray(data.sales)
+  ) {
+    throw new Error("The public demo data is invalid.");
+  }
+
+  staticDemoData = data;
+  return staticDemoData;
+}
+
+function getStaticDemoSales(data) {
+  return data.sales.map(sale => {
+    if (!Number.isInteger(sale.days_ago) || sale.days_ago < 0) {
+      throw new Error("The public demo sale date is invalid.");
+    }
+    const saleDate = new Date();
+    saleDate.setDate(saleDate.getDate() - sale.days_ago);
+    const saleDateValue = new Date(saleDate.getTime() - saleDate.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+    const { days_ago, ...record } = sale;
+    return { ...record, sale_date: saleDateValue };
+  });
 }
 
 function readReturnedGoods() {
@@ -1065,9 +1131,14 @@ async function renderExpiredBatches() {
   const rows = document.getElementById("expired-batch-rows");
   const status = document.getElementById("expired-status");
   try {
-    const response = await fetch("api/expired.php");
-    if (!response.ok) throw new Error(`Expired-batch API returned HTTP ${response.status}`);
-    const batches = await response.json();
+    let batches;
+    if (isNetlifyStaticSite && isDemoMode) {
+      batches = (await loadStaticDemoData()).expired_batches;
+    } else {
+      const response = await fetch("api/expired.php");
+      if (!response.ok) throw new Error(`Expired-batch API returned HTTP ${response.status}`);
+      batches = await response.json();
+    }
     rows.replaceChildren();
     status.textContent = "";
     if (batches.length === 0) {
@@ -1228,9 +1299,13 @@ async function renderMedicineImages() {
 async function loadCatalog() {
   const status = document.getElementById("catalog-status");
   try {
-    const response = await fetch("api/products.php");
-    if (!response.ok) throw new Error(`Product API returned HTTP ${response.status}`);
-    inventoryProducts = await response.json();
+    if (isNetlifyStaticSite && isDemoMode) {
+      inventoryProducts = (await loadStaticDemoData()).products;
+    } else {
+      const response = await fetch("api/products.php");
+      if (!response.ok) throw new Error(`Product API returned HTTP ${response.status}`);
+      inventoryProducts = await response.json();
+    }
     if (!Array.isArray(inventoryProducts)) throw new Error("The product API response is invalid.");
 
     renderProductCards();
@@ -1415,9 +1490,14 @@ async function completeCheckout() {
 async function loadSalesHistory() {
   const status = document.getElementById("sales-status");
   try {
-    const response = await fetch("api/sales.php");
-    if (!response.ok) throw new Error(`Sales API returned HTTP ${response.status}`);
-    const result = await response.json();
+    let result;
+    if (isNetlifyStaticSite && isDemoMode) {
+      result = { sales: getStaticDemoSales(await loadStaticDemoData()) };
+    } else {
+      const response = await fetch("api/sales.php");
+      if (!response.ok) throw new Error(`Sales API returned HTTP ${response.status}`);
+      result = await response.json();
+    }
     if (!Array.isArray(result.sales)) throw new Error("The sales API response is invalid.");
     salesRecords = result.sales;
     salesLoaded = true;

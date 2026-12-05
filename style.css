@@ -198,6 +198,11 @@ body.login-required main { margin-left: 0; }
 .login-demo-note { margin: 16px 0 0; color: #76847d; font-size: .82rem; line-height: 1.6; text-align: center; }
 .login-card .demo-login-button { margin-top: 12px; border: 1px solid #b8d5c6; background: #e9f4ef; color: #0f5b4a; }
 .login-card .demo-login-button:hover { background: #dcefe5; }
+body.netlify-static-demo .login-card label,
+body.netlify-static-demo #login-username,
+body.netlify-static-demo #login-password,
+body.netlify-static-demo .login-card button[type="submit"] { display: none !important; }
+body.netlify-static-demo .login-card .demo-login-button { margin-top: 24px; }
 .demo-notice {
   width: min(100%, 900px);
   box-sizing: border-box;

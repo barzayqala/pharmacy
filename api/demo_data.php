@@ -1,109 +1,53 @@
 <?php
 declare(strict_types=1);
 
+function demo_dataset(): array
+{
+    static $dataset;
+    if (isset($dataset)) {
+        return $dataset;
+    }
+
+    $json = file_get_contents(__DIR__ . '/../demo-data.json');
+    if ($json === false) {
+        throw new RuntimeException('Could not read the public demo data.');
+    }
+
+    $dataset = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    if (
+        !is_array($dataset) ||
+        !isset($dataset['products'], $dataset['expired_batches'], $dataset['sales']) ||
+        !is_array($dataset['products']) ||
+        !is_array($dataset['expired_batches']) ||
+        !is_array($dataset['sales'])
+    ) {
+        throw new UnexpectedValueException('The public demo data is invalid.');
+    }
+
+    return $dataset;
+}
+
 function demo_products(): array
 {
-    return [
-        [
-            'product_id' => 1,
-            'product_name' => 'Paracetamol 500 mg',
-            'product_type' => 'medicine',
-            'strength' => '500 mg',
-            'unit' => 'tablet',
-            'unit_price' => 750,
-            'image_url' => null,
-            'image_credit_url' => null,
-            'image_license' => null,
-            'stock' => 42,
-        ],
-        [
-            'product_id' => 2,
-            'product_name' => 'Ibuprofen 200 mg',
-            'product_type' => 'medicine',
-            'strength' => '200 mg',
-            'unit' => 'tablet',
-            'unit_price' => 1000,
-            'image_url' => null,
-            'image_credit_url' => null,
-            'image_license' => null,
-            'stock' => 18,
-        ],
-        [
-            'product_id' => 3,
-            'product_name' => 'Vitamin C 500 mg',
-            'product_type' => 'medicine',
-            'strength' => '500 mg',
-            'unit' => 'tablet',
-            'unit_price' => 1250,
-            'image_url' => null,
-            'image_credit_url' => null,
-            'image_license' => null,
-            'stock' => 0,
-        ],
-        [
-            'product_id' => 4,
-            'product_name' => 'Sample mouth rinse',
-            'product_type' => 'oral_care',
-            'strength' => null,
-            'unit' => 'bottle',
-            'unit_price' => 1500,
-            'image_url' => null,
-            'image_credit_url' => null,
-            'image_license' => null,
-            'stock' => 10,
-        ],
-    ];
+    return demo_dataset()['products'];
 }
 
 function demo_expired_batches(): array
 {
-    return [
-        [
-            'product_name' => 'Demo saline spray',
-            'expiry_date' => '2025-10-01',
-            'quantity' => 2,
-        ],
-    ];
+    return demo_dataset()['expired_batches'];
 }
 
 function demo_sales(): array
 {
     $today = new DateTimeImmutable('today');
-    $yesterday = $today->modify('-1 day');
+    return array_map(static function (array $sale) use ($today): array {
+        $daysAgo = $sale['days_ago'] ?? null;
+        if (!is_int($daysAgo) || $daysAgo < 0) {
+            throw new UnexpectedValueException('The public demo sale date is invalid.');
+        }
 
-    return [
-        [
-            'sale_id' => 9002,
-            'sale_date' => $today->format('Y-m-d'),
-            'sale_time' => '10:15:00',
-            'total_amount' => 1750,
-            'product_name' => 'Paracetamol 500 mg',
-            'product_id' => 1,
-            'quantity' => 1,
-            'unit_price' => 750,
-            'line_total' => 750,
-        ],
-        [
-            'sale_id' => 9002,
-            'sale_date' => $today->format('Y-m-d'),
-            'sale_time' => '10:15:00',
-            'total_amount' => 1750,
-            'product_name' => 'Ibuprofen 200 mg',
-            'product_id' => 2,
-            'quantity' => 1,
-            'unit_price' => 1000,
-            'line_total' => 1000,
-        ],
-        [
-            'sale_id' => 9001,
-            'sale_date' => $yesterday->format('Y-m-d'),
-            'sale_time' => '16:40:00',
-            'total_amount' => 1250,
-            'product_name' => 'Vitamin C 500 mg',
-            'product_id' => 3,
-            'quantity' => 1,
-            'unit_price' => 1250,
-            'line_total' => 1250,
-        ],
-    ];
+        $sale['sale_date'] = $today->modify("-{$daysAgo} days")->format('Y-m-d');
+        unset($sale['days_ago']);
+        return $sale;
+    }, demo_dataset()['sales']);
 }
