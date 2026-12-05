@@ -41,6 +41,15 @@ function demo_sales(): array
 {
     $today = new DateTimeImmutable('today');
     return array_map(static function (array $sale) use ($today): array {
+        if (isset($sale['sale_date']) && is_string($sale['sale_date'])) {
+            $saleDate = DateTimeImmutable::createFromFormat('!Y-m-d', $sale['sale_date']);
+            if ($saleDate === false || $saleDate->format('Y-m-d') !== $sale['sale_date']) {
+                throw new UnexpectedValueException('The public demo sale date is invalid.');
+            }
+            unset($sale['days_ago']);
+            return $sale;
+        }
+
         $daysAgo = $sale['days_ago'] ?? null;
         if (!is_int($daysAgo) || $daysAgo < 0) {
             throw new UnexpectedValueException('The public demo sale date is invalid.');

@@ -723,6 +723,9 @@ async function loadStaticDemoData() {
 
 function getStaticDemoSales(data) {
   return data.sales.map(sale => {
+    if (typeof sale.sale_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sale.sale_date)) {
+      return { ...sale };
+    }
     if (!Number.isInteger(sale.days_ago) || sale.days_ago < 0) {
       throw new Error("The public demo sale date is invalid.");
     }
