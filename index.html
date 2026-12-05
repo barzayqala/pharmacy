@@ -648,7 +648,16 @@ function setAppSessionMode(demo) {
 }
 
 async function checkLoginSession() {
-  if (isNetlifyStaticSite) return;
+  if (isNetlifyStaticSite) {
+    try {
+      await loadStaticDemoData();
+      await enterApplication(true);
+    } catch (error) {
+      console.error("Could not load the public demo.", error);
+      document.getElementById("login-message").textContent = T[lang].loginSystemError;
+    }
+    return;
+  }
   try {
     const response = await fetch("api/session.php");
     if (!response.ok) throw new Error(`Session API returned HTTP ${response.status}`);
@@ -668,11 +677,10 @@ async function checkLoginSession() {
 }
 
 async function logout() {
+  if (isNetlifyStaticSite) return;
   try {
-    if (!isNetlifyStaticSite) {
-      const response = await fetch("api/logout.php", { method: "POST" });
-      if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
-    }
+    const response = await fetch("api/logout.php", { method: "POST" });
+    if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
     isAuthenticated = false;
     isDemoMode = false;
     checkoutCart = [];

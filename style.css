@@ -203,6 +203,7 @@ body.netlify-static-demo #login-username,
 body.netlify-static-demo #login-password,
 body.netlify-static-demo .login-card button[type="submit"] { display: none !important; }
 body.netlify-static-demo .login-card .demo-login-button { margin-top: 24px; }
+body.netlify-static-demo nav button[onclick="logout()"] { display: none !important; }
 .demo-notice {
   width: min(100%, 900px);
   box-sizing: border-box;
