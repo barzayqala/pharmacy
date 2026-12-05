@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pharmacy | دەرمانخانە</title>
+  <script>
+    if (window.location.protocol === "file:") {
+      window.location.replace("http://localhost/pharmaci_test/");
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=professional-font">
+</head>
+<body class="login-required">
+
+  <nav>
+    <button class="toggle" onclick="toggleSide()">☰</button>
+    <button data-page="home" data-i18n="home" onclick="showPage('home', this)"></button>
+    <button data-page="medicines" data-i18n="medicines" onclick="showPage('medicines', this)"></button>
+    <button data-page="out-of-stock" data-i18n="outOfStock" onclick="showPage('out-of-stock', this)"></button>
+    <button data-page="medicine-orders" data-i18n="orderMedicine" onclick="showPage('medicine-orders', this)"></button>
+    <button data-page="sales" data-i18n="sales" onclick="showPage('sales', this)"></button>
+    <button data-page="reports" data-i18n="reports" onclick="showPage('reports', this)"></button>
+    <button data-page="doctor-rooms" data-i18n="doctorRooms" onclick="showPage('doctor-rooms', this)"></button>
+    <button data-page="expired" data-i18n="expiredMedicines" onclick="showPage('expired', this)"></button>
+    <button data-page="skin-mouth" data-i18n="skinMouthSection" onclick="showPage('skin-mouth', this)"></button>
+    <button data-page="returns" data-i18n="returnedGoods" onclick="showPage('returns', this)"></button>
+    <button data-page="location" data-i18n="location" onclick="showPage('location', this)"></button>
+    <button type="button" data-i18n="logout" onclick="logout()"></button>
+    <button class="lang language-toggle" onclick="toggleLang()"></button>
+  </nav>
+
+  <main>
+    <section id="home" class="page">
+  <div class="welcome">
+    <div class="logo">+</div>
+    <h1 data-i18n="welcome"></h1>
+    <p class="pname" data-i18n="welcomeMessage"></p>
+    <p class="pname" data-i18n="pharmacyLocation">شوێن: مەسیف، تەنیشت قوتابخانەی ئەنواری مەسیف</p>
+    <p class="open-hours" data-i18n="openAllDay"></p>
+    <p class="clock" id="clock"></p>
+  </div>
+</section>
+
+    <section id="medicines" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="medicines"></h1>
+        <p class="inventory-count"><span data-i18n="medCount"></span>: <strong id="inventory-medicine-count">0</strong></p>
+        <p class="inventory-count"><span data-i18n="totalStockUnits"></span>: <strong id="inventory-total-stock">0</strong></p>
+        <p class="return-status" id="catalog-status" role="status" aria-live="polite"></p>
+        <div class="medicine-list" id="medicine-list"></div>
+      </div>
+    </section>
+    <section id="out-of-stock" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="outOfStock"></h1>
+        <p class="inventory-note" data-i18n="outOfStockNote"></p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="stock"></th>
+              <th data-i18n="price"></th>
+            </tr></thead>
+            <tbody id="out-of-stock-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="medicine-orders" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="orderMedicine"></h1>
+        <p class="inventory-note" data-i18n="orderMedicineNote"></p>
+        <form class="return-form order-form" id="medicine-order-form">
+          <label><span data-i18n="medicineName"></span><select name="item" id="medicine-order-item" required></select></label>
+          <label><span data-i18n="quantity"></span><input name="quantity" type="number" min="1" step="1" required></label>
+          <label><span data-i18n="orderDate"></span><input name="date" type="date" required></label>
+          <button type="submit" data-i18n="requestOrder"></button>
+        </form>
+        <p class="return-status" id="medicine-order-status" role="status" aria-live="polite"></p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="orderDate"></th>
+              <th data-i18n="orderStatus"></th>
+            </tr></thead>
+            <tbody id="medicine-order-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="sales" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="sales"></h1>
+        <form class="return-form" id="checkout-form">
+          <label><span data-i18n="medicineName"></span><select name="product_id" id="checkout-product" required></select></label>
+          <label><span data-i18n="quantity"></span><input name="quantity" id="checkout-quantity" type="number" min="1" step="1" value="1" required></label>
+          <button type="submit" data-i18n="addToCart"></button>
+        </form>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="price"></th>
+              <th data-i18n="total"></th>
+              <th data-i18n="remove"></th>
+            </tr></thead>
+            <tbody id="checkout-cart-rows"></tbody>
+          </table>
+        </div>
+        <p class="return-status"><span data-i18n="cartTotal"></span>: <strong id="checkout-total">0 IQD</strong></p>
+        <button class="checkout-button" id="checkout-button" type="button" data-i18n="checkout"></button>
+        <p class="return-status" id="checkout-status" role="status" aria-live="polite"></p>
+        <h2 data-i18n="salesHistory"></h2>
+        <p class="return-status" id="sales-status" role="status" aria-live="polite"></p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="saleId"></th>
+              <th data-i18n="saleDate"></th>
+              <th data-i18n="saleTime"></th>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="price"></th>
+              <th data-i18n="total"></th>
+            </tr></thead>
+            <tbody id="sales-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="reports" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="reports"></h1>
+        <div class="report-period-grid">
+          <article class="report-stat"><h2 data-i18n="todaySales"></h2><p id="report-today-sales"></p></article>
+          <article class="report-stat"><h2 data-i18n="yesterdaySales"></h2><p id="report-yesterday-sales"></p></article>
+          <article class="report-stat"><h2 data-i18n="weekSales"></h2><p id="report-week-sales"></p></article>
+        </div>
+        <div class="report-grid">
+          <article class="report-stat"><h2 data-i18n="salesCount"></h2><p id="report-sales-count"></p></article>
+          <article class="report-stat"><h2 data-i18n="itemsSold"></h2><p id="report-items-sold"></p></article>
+          <article class="report-stat"><h2 data-i18n="medCount"></h2><p id="report-medicine-count"></p></article>
+          <article class="report-stat"><h2 data-i18n="monthSales"></h2><p id="report-month-sales"></p></article>
+        </div>
+        <h2 data-i18n="dailySalesDetails"></h2>
+        <label class="report-date-filter">
+          <span data-i18n="dateFilter"></span>
+          <select id="report-date-filter"></select>
+        </label>
+        <article class="report-stat report-daily-total">
+          <h2 data-i18n="dailySalesTotal"></h2>
+          <p id="report-daily-total"></p>
+        </article>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="saleDate"></th>
+              <th data-i18n="weekday"></th>
+              <th data-i18n="salesCount"></th>
+              <th data-i18n="itemsSold"></th>
+              <th data-i18n="total"></th>
+              <th data-i18n="salesRatio"></th>
+            </tr></thead>
+            <tbody id="report-daily-sales"></tbody>
+          </table>
+        </div>
+        <h3 data-i18n="dailyTransactions"></h3>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="saleId"></th>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="price"></th>
+              <th data-i18n="total"></th>
+            </tr></thead>
+            <tbody id="report-daily-transactions"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="doctor-rooms" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="doctorRooms"></h1>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="roomNumber"></th>
+              <th data-i18n="specialty"></th>
+              <th data-i18n="assignedStaff"></th>
+            </tr></thead>
+            <tbody>
+              <tr><td>1</td><td data-i18n="stockManagement"></td><td data-i18n="staffBarzan"></td></tr>
+              <tr><td>2</td><td data-i18n="prescriptionService"></td><td data-i18n="staffSarmand"></td></tr>
+              <tr><td>3</td><td data-i18n="bloodTesting"></td><td data-i18n="staffAland"></td></tr>
+              <tr><td>4</td><td data-i18n="salesDepartment"></td><td data-i18n="staffNawzad"></td></tr>
+              <tr><td>5</td><td data-i18n="expiryControl"></td><td data-i18n="staffMuhammad"></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="expired" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="expiredMedicines"></h1>
+        <p class="inventory-note" data-i18n="expiredSafetyNote"></p>
+        <p class="return-status" id="expired-status" role="status" aria-live="polite"></p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="expiryDate"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="status"></th>
+            </tr></thead>
+            <tbody id="expired-batch-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="skin-mouth" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="skinMouthSection"></h1>
+        <p class="inventory-count"><span data-i18n="skinMouthCount"></span>: <strong id="skin-mouth-count">0</strong></p>
+        <div class="medicine-list" id="skin-mouth-list"></div>
+      </div>
+    </section>
+    <section id="returns" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="returnedGoods"></h1>
+        <p class="inventory-note" data-i18n="returnsNote"></p>
+        <form class="return-form" id="return-form">
+          <label><span data-i18n="medicineName"></span><input name="item" required maxlength="120"></label>
+          <label><span data-i18n="quantity"></span><input name="quantity" type="number" min="1" step="1" required></label>
+          <label><span data-i18n="returnDate"></span><input name="date" type="date" required></label>
+          <label><span data-i18n="returnReason"></span><input name="reason" required maxlength="200"></label>
+          <button type="submit" data-i18n="recordReturn"></button>
+        </form>
+        <p class="return-status" id="return-status" role="status" aria-live="polite"></p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr>
+              <th data-i18n="medicineName"></th>
+              <th data-i18n="quantity"></th>
+              <th data-i18n="returnDate"></th>
+              <th data-i18n="returnReason"></th>
+            </tr></thead>
+            <tbody id="returned-goods-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="location" class="page">
+      <div class="inventory-panel">
+        <h1 data-i18n="location"></h1>
+        <p class="inventory-note" data-i18n="mapAreaNote"></p>
+        <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Pirmam%20Old%20Hospital%2C%20Pirmam%2C%20Iraq" target="_blank" rel="noopener noreferrer" data-i18n="openMap"></a>
+        <iframe
+          class="location-map"
+          src="https://maps.google.com/maps?output=embed&amp;q=Pirmam%20Old%20Hospital%2C%20Pirmam%2C%20Iraq&amp;z=16"
+          title="Google Maps search for Pirmam Old Hospital, Pirmam, Iraq"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen></iframe>
+      </div>
+    </section>
+    <section id="login" class="page show">
+      <button class="login-language-toggle language-toggle" type="button" onclick="toggleLang()"></button>
+      <div class="login-layout">
+        <aside class="login-welcome">
+          <div class="login-brand" aria-hidden="true">+</div>
+          <h2 data-i18n="pharmacyName"></h2>
+          <p data-i18n="loginSubtitle"></p>
+          <div class="login-hours" data-i18n="openAllDay"></div>
+        </aside>
+        <form class="login-card" onsubmit="handleLogin(event)">
+          <h1 data-i18n="login"></h1>
+          <p class="login-subtitle" data-i18n="loginFormSubtitle"></p>
+          <label for="login-username" data-i18n="username"></label>
+          <input id="login-username" name="username" autocomplete="username" required>
+          <label for="login-password" data-i18n="password"></label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <button type="submit" data-i18n="login"></button>
+          <p class="login-message" id="login-message" role="status" aria-live="polite"></p>
+          <p class="login-demo-note" data-i18n="loginAccessNote"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const T = {
+      ckb: {
+        title: "سیستەمی دەرمانخانە",
+        home: "هۆم", medicines: "دەرمانەکان", sales: "فرۆشتن", reports: "ڕاپۆرت",
+        outOfStock: "دەرمانە نەماوەکان",
+        outOfStockNote: "ئەو دەرمانانەی بڕی بەردەستیان سفرە لێرە دەردەکەون.",
+        orderMedicine: "ئۆردەرکردنی دەرمان",
+        orderMedicineNote: "دەرمان و بڕی داواکراو دیاری بکە و ئۆردەرەکە تۆمار بکە.",
+        orderDate: "بەرواری ئۆردەر",
+        orderStatus: "بارودۆخی ئۆردەر",
+        orderPending: "چاوەڕوانی",
+        orderReceived: "گەیشتووە",
+        markOrderReceived: "زیادکردنی دەرمان بۆ کۆگا",
+        orderReceiveError: "نەتوانرا ئۆردەر وەک گەیشتوو تۆمار بکرێت.",
+        deleteReceivedOrder: "سڕینەوەی ئۆردەری گەیشتوو",
+        confirmDeleteReceivedOrder: "دڵنیایت دەتەوێت تۆماری ئەم ئۆردەرە گەیشتووە بسڕیتەوە؟ بڕی کۆگا ناگۆڕێت.",
+        receivedOrderDeleted: "تۆماری ئۆردەر سڕایەوە؛ بڕی کۆگا وەک خۆی ماوەتەوە.",
+        deleteOrderError: "سڕینەوەی تۆماری ئۆردەر سەرکەوتوو نەبوو.",
+        requestOrder: "تۆمارکردنی ئۆردەر",
+        orderEmpty: "هێشتا هیچ ئۆردەرێک تۆمار نەکراوە.",
+        orderSaved: "ئۆردەری دەرمانەکە تۆمار کرا.",
+        orderSaveError: "تۆمارکردنی ئۆردەر سەرکەوتوو نەبوو.",
+        orderLoadError: "خوێندنەوەی ئۆردەرەکان سەرکەوتوو نەبوو.",
+        catalogLoadError: "خوێندنەوەی کاڵاکان لە بنکەدراوە سەرکەوتوو نەبوو.",
+        expiredLoadError: "خوێندنەوەی دەرمانە بەسەرچووەکان سەرکەوتوو نەبوو.",
+        noOutOfStock: "هیچ دەرمانێک لە کۆگا تەواو نەبووە.",
+        pharmacyLocation: "شوێن: نزیک نەخۆشخانە کۆنەکەی پیرمام",
+        mapAreaNote: "شوێنی گشتی: نزیک نەخۆشخانە کۆنەکەی پیرمام",
+        location: "شوێنی دەرمانخانە",
+        openMap: "کردنەوەی نەخشە لە گووگڵ‌مەپس",
+        doctorRooms: "ژوور و بەشەکانی دەرمانخانە",
+        expiredMedicines: "دەرمانەکانی بەسەرچوو",
+        returnedGoods: "کاڵای گەڕێندراوەکان",
+        returnsNote: "تۆماری کاڵاکانی کڕیار کە دوای کڕین گەڕاندوویانەتەوە. ئەم تۆمارە کۆگا یان فرۆشتن ناگۆڕێت.",
+        returnDate: "بەرواری گەڕاندنەوە",
+        returnReason: "هۆکاری گەڕاندنەوە",
+        recordReturn: "تۆمارکردنی گەڕاندنەوە",
+        returnEmpty: "هێشتا هیچ کاڵایەک تۆمار نەکراوە.",
+        returnSaveError: "تۆمارکردنی کاڵای گەڕێندراو سەرکەوتوو نەبوو.",
+        returnLoadError: "خوێندنەوەی تۆمارەکانی گەڕاندنەوە سەرکەوتوو نەبوو.",
+        login: "چوونەژوورەوە", username: "ناوی بەکارهێنەر", password: "وشەی نهێنی",
+        pharmacyName: "دەرمانخانەی سەروەران",
+        loginSubtitle: "خزمەتگوزاریی دەرمانی و چاودێریی تەندروستی",
+        loginFormSubtitle: "بۆ بەردەوامبوون بچۆ ژوورەوە",
+        openAllDay: "٢٤ کاژێر کراوەیە",
+        loginAccessNote: "تەنها بەکارهێنەری ڕێگەپێدراو دەتوانێت بچێتە ژوورەوە.",
+        loginInvalid: "ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە.",
+        loginSystemError: "نەتوانرا پەیوەندی بە سیستەمی چوونەژوورەوە بکرێت.",
+        logout: "چوونەدەرەوە",
+        expiredSafetyNote: "دەرمانی بەسەرچوو مەفرۆشە و لە کۆگای دەرمانی فرۆشراو دایببڕە.",
+        expiryDate: "بەرواری بەسەرچوون", status: "بارودۆخ",
+        expiredStatus: "بەسەرچوو",
+        noExpiredItems: "هیچ دەرمانێکی بەسەرچوو تۆمار نەکراوە.",
+        stock: "بڕی بەردەست", price: "نرخ",
+        saleId: "ژمارەی فرۆشتن", saleDate: "بەروار", saleTime: "کات", medicineName: "ناوی دەرمان",
+        quantity: "بڕ", total: "کۆی گشتی", salesCount: "ژمارەی فرۆشتن",
+        addToCart: "زیادکردن بۆ سەبەتە",
+        checkout: "تەواوکردنی کڕین",
+        remove: "لابردن",
+        cartTotal: "کۆی سەبەتە",
+        cartEmpty: "سەبەتە بەتاڵە.",
+        noProductsAvailable: "هیچ کاڵایەک بۆ فرۆشتن بەردەست نییە.",
+        checkoutSuccess: "فرۆشتن تۆمار کرا.",
+        checkoutStockError: "بڕی بەردەست گۆڕاوە؛ تکایە سەبەتە نوێ بکەرەوە.",
+        checkoutError: "فرۆشتن تۆمار نەکرا. تکایە دووبارە هەوڵ بدەرەوە.",
+        buyProduct: "کڕین",
+        salesHistory: "مێژووی فرۆشتن",
+        salesLoadError: "خوێندنەوەی فرۆشتنەکان سەرکەوتوو نەبوو.",
+        salesEmpty: "هێشتا هیچ فرۆشتنێک تۆمار نەکراوە.",
+        itemsSold: "کۆی دەرمانی فرۆشراو",
+        roomNumber: "ژمارەی ژوور", assignedStaff: "کارمەندی بەرپرسیار",
+        specialty: "بەش",
+        staffBarzan: "بارزان",
+        staffSarmand: "سەرەمەند", staffAland: "ئالەند",
+        staffNawzad: "نەوزاد", staffMuhammad: "محەمەد",
+        prescriptionService: "دەرمانی ڕەچەتە",
+        otcService: "دەرمانی بێ ڕەچەتە",
+        stockManagement: "کۆگا",
+        bloodTesting: "بەشی فەحسی خوێن",
+        salesDepartment: "بەشی فرۆشتن",
+        expiryControl: "پشکنینی بەرواری بەسەرچوون",
+        skinCare: "بەشی پێست و جوانکاری",
+        mouthCare: "بەشی دەم‌وددان",
+        eyeCare: "بەشی چاوی",
+        skinMouthSection: "پێست و دەم‌وددان",
+        skinMouthCount: "ژمارەی کاڵاکانی پێست و دەم‌وددان",
+        skinCareItem: "بەرهەمی چاودێری پێست",
+        mouthCareItem: "کەرەستەی پاکیزەیی دەم‌وددان",
+        photoUnavailable: "وێنەیەکی جیاوازی ڕاستەقینە بۆ ئەم کاڵایە نەدۆزرایەوە.",
+        welcome: "بەخێربێیت",
+        welcomeMessage: "بەخێربێن بۆ دەرمانخانەی سەروەران",
+        todaySales: "فرۆشتنی ئەمڕۆ", weekSales: "فرۆشتنی ئەم هەفتەیە",
+        yesterdaySales: "فرۆشتنی دوێنێ",
+        dailySalesDetails: "وردەکاریی فرۆشتنی ڕۆژانە",
+        weekday: "ڕۆژی هەفتە", salesRatio: "ڕێژەی فرۆشتن",
+        allDays: "هەموو ڕۆژەکان",
+        weekdays: ["یەکشەممە", "دووشەممە", "سێشەممە", "چوارشەممە", "پێنجشەممە", "هەینی", "شەممە"],
+        dateFilter: "هەڵبژاردنی ڕۆژ",
+        dailyTransactions: "وردەکاریی کاڵا و نرخەکانی ئەم ڕۆژە",
+        noSalesForDay: "هیچ فرۆشتنێک بۆ ئەم ڕۆژە تۆمار نەکراوە.",
+        dailySalesTotal: "کۆی گشتی فرۆشتنی ڕۆژانە",
+        monthSales: "فرۆشتنی ئەم مانگە", medCount: "کۆی جۆری دەرمان و کاڵاکان",
+        totalStockUnits: "کۆی دانەی کۆگای دەرمان و کەرەستەکان",
+        lowStock: "دەرمانی کەمبووەوە", nearExpiry: "نزیک لە بەسەرچوون",
+        langBtn: "English"
+      },
+      en: {
+        title: "Pharmacy System",
+        home: "Home", medicines: "Medicines", sales: "Sales", reports: "Reports",
+        outOfStock: "Out of stock",
+        outOfStockNote: "Medicines with zero available stock appear here.",
+        orderMedicine: "Order medicines",
+        orderMedicineNote: "Choose a medicine and quantity to record a supply order.",
+        orderDate: "Order date",
+        orderStatus: "Order status",
+        orderPending: "Pending",
+        orderReceived: "Received",
+        markOrderReceived: "Add received stock",
+        orderReceiveError: "Could not mark the order as received.",
+        deleteReceivedOrder: "Delete received order",
+        confirmDeleteReceivedOrder: "Delete this received order record? Inventory stock will not change.",
+        receivedOrderDeleted: "Order record deleted; inventory stock is unchanged.",
+        deleteOrderError: "Could not delete the order record.",
+        requestOrder: "Record order",
+        orderEmpty: "No medicine orders have been recorded yet.",
+        orderSaved: "Medicine order recorded.",
+        orderSaveError: "Could not save the medicine order.",
+        orderLoadError: "Could not load medicine orders.",
+        catalogLoadError: "Could not load products from the database.",
+        expiredLoadError: "Could not load expired products from the database.",
+        noOutOfStock: "No medicines are out of stock.",
+        pharmacyLocation: "Location: Near Pirmam Old Hospital, Pirmam, Iraq",
+        mapAreaNote: "General area: Near Pirmam Old Hospital, Pirmam, Iraq",
+        location: "Pharmacy location",
+        openMap: "Open location in Google Maps",
+        doctorRooms: "Pharmacy Rooms and Departments",
+        expiredMedicines: "Expired Medicines",
+        returnedGoods: "Returned Goods",
+        returnsNote: "Record customer items returned after purchase. This log does not change inventory or sales.",
+        returnDate: "Return date",
+        returnReason: "Reason for return",
+        recordReturn: "Record return",
+        returnEmpty: "No returned goods have been recorded yet.",
+        returnSaveError: "Could not save the returned item.",
+        returnLoadError: "Could not load returned item records.",
+        login: "Login", username: "Username", password: "Password",
+        pharmacyName: "Sarwaran Pharmacy",
+        loginSubtitle: "Pharmacy and healthcare services",
+        loginFormSubtitle: "Sign in to continue",
+        openAllDay: "Open 24 hours",
+        loginAccessNote: "Only the authorized user can sign in.",
+        loginInvalid: "The username or password is incorrect.",
+        loginSystemError: "Could not contact the sign-in service.",
+        logout: "Log out",
+        expiredSafetyNote: "Do not sell expired medicines; remove them from saleable stock.",
+        expiryDate: "Expiry date", status: "Status",
+        expiredStatus: "Expired",
+        noExpiredItems: "No expired products are recorded.",
+        stock: "In stock", price: "Price",
+        saleId: "Sale ID", saleDate: "Date", saleTime: "Time", medicineName: "Medicine",
+        quantity: "Quantity", total: "Total", salesCount: "Number of sales",
+        addToCart: "Add to cart",
+        checkout: "Complete checkout",
+        remove: "Remove",
+        cartTotal: "Cart total",
+        cartEmpty: "The cart is empty.",
+        noProductsAvailable: "No products are currently in stock.",
+        checkoutSuccess: "Sale recorded successfully.",
+        checkoutStockError: "Available stock changed. Please review the cart.",
+        checkoutError: "The sale could not be recorded. Please try again.",
+        buyProduct: "Add to cart",
+        salesHistory: "Sales history",
+        salesLoadError: "Could not load sales.",
+        salesEmpty: "No sales have been recorded yet.",
+        itemsSold: "Items sold",
+        roomNumber: "Room number", assignedStaff: "Staff member in charge",
+        specialty: "Department",
+        staffBarzan: "Barzan",
+        staffSarmand: "Sarmand", staffAland: "Aland",
+        staffNawzad: "Nawzad", staffMuhammad: "Muhammad",
+        prescriptionService: "Prescription dispensing",
+        otcService: "Non-prescription medicines",
+        stockManagement: "Warehouse",
+        bloodTesting: "Blood testing department",
+        salesDepartment: "Sales department",
+        expiryControl: "Expiry-date checks",
+        skinCare: "Skin care and beauty",
+        mouthCare: "Oral and dental care",
+        eyeCare: "Eye care",
+        skinMouthSection: "Skin and Oral Care",
+        skinMouthCount: "Number of skin and oral care products",
+        skinCareItem: "Skin care product",
+        mouthCareItem: "Oral care product",
+        photoUnavailable: "No unique real photo was found for this product.",
+        welcome: "Welcome",
+        welcomeMessage: "Welcome to Sarwaran Pharmacy",
+        todaySales: "Today's sales", weekSales: "This week's sales",
+        yesterdaySales: "Yesterday's sales",
+        dailySalesDetails: "Daily sales details",
+        weekday: "Weekday", salesRatio: "Sales share",
+        allDays: "All days",
+        weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        dateFilter: "Choose a date",
+        dailyTransactions: "Items and prices for this day",
+        noSalesForDay: "No sales recorded for this date.",
+        dailySalesTotal: "Total daily sales",
+        monthSales: "This month's sales", medCount: "Total product types",
+        totalStockUnits: "Medicine and supply stock units",
+        lowStock: "Low stock", nearExpiry: "Near expiry",
+        langBtn: "کوردی"
+      }
+    };
+
+    let lang = "ckb";
+    let inventoryProducts = [];
+    let catalogLoaded = false;
+    let checkoutCart = [];
+    let salesRecords = [];
+    let salesLoaded = false;
+    try {
+      const savedLang = localStorage.getItem("lang");
+      if (savedLang && Object.prototype.hasOwnProperty.call(T, savedLang)) {
+        lang = savedLang;
+      }
+    } catch (e) {}
+
+    function toggleSide() {
+    document.body.classList.toggle("mini");
+} function setLang(l) {
+      lang = l;
+      document.documentElement.lang = l === "ckb" ? "ckb" : "en";
+      document.documentElement.dir = l === "ckb" ? "rtl" : "ltr";
+      document.title = T[l].title;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = T[l][el.dataset.i18n];
+      });
+      document.querySelectorAll(".language-toggle").forEach(button => {
+        button.textContent = T[l].langBtn;
+      });
+      try { localStorage.setItem("lang", l); } catch (e) {}
+      renderReturnedGoods();
+      renderMedicineOrders();
+      renderOutOfStock();
+      renderCheckoutProductOptions();
+      renderCheckoutCart();
+      renderActualSales();
+    }
+
+    function toggleLang() { setLang(lang === "ckb" ? "en" : "ckb"); }
+
+    function showPage(id, btn) {
+      if (document.body.classList.contains("login-required") && id !== "login") return;
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("show"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("show");
+      if (btn) btn.classList.add("active");
+    }
+
+async function handleLogin(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = document.getElementById("login-message");
+  const submitButton = form.querySelector('button[type="submit"]');
+  message.textContent = "";
+  submitButton.disabled = true;
+
+  try {
+    const response = await fetch("api/login.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: form.elements.username.value,
+        password: form.elements.password.value
+      })
+    });
+    if (response.status === 401) {
+      message.textContent = T[lang].loginInvalid;
+      return;
+    }
+    if (!response.ok) throw new Error(`Login API returned HTTP ${response.status}`);
+
+    document.body.classList.remove("login-required");
+    form.reset();
+    showPage("home", document.querySelector('nav button[data-page="home"]'));
+    await loadCatalog();
+    await loadSalesHistory();
+  } catch (error) {
+    console.error("Could not sign in.", error);
+    message.textContent = T[lang].loginSystemError;
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function checkLoginSession() {
+  try {
+    const response = await fetch("api/session.php");
+    if (!response.ok) throw new Error(`Session API returned HTTP ${response.status}`);
+    const result = await response.json();
+    if (!result.authenticated) return;
+
+    document.body.classList.remove("login-required");
+    showPage("home", document.querySelector('nav button[data-page="home"]'));
+    await loadCatalog();
+    await loadSalesHistory();
+  } catch (error) {
+    console.error("Could not check the sign-in session.", error);
+    document.getElementById("login-message").textContent = T[lang].loginSystemError;
+  }
+}
+
+async function logout() {
+  try {
+    const response = await fetch("api/logout.php", { method: "POST" });
+    if (!response.ok) throw new Error(`Logout API returned HTTP ${response.status}`);
+    document.body.classList.add("login-required");
+    showPage("login", null);
+    document.getElementById("login-username").focus();
+  } catch (error) {
+    console.error("Could not sign out.", error);
+    document.getElementById("login-message").textContent = T[lang].loginSystemError;
+  }
+}
+
+function getLocalDateValue() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function readReturnedGoods() {
+  const returnedGoods = JSON.parse(localStorage.getItem("returnedGoods") || "[]");
+  if (!Array.isArray(returnedGoods) || returnedGoods.some(item =>
+    !item || typeof item.item !== "string" || typeof item.reason !== "string" ||
+    typeof item.date !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1
+  )) {
+    throw new Error("Returned goods data is invalid.");
+  }
+  return returnedGoods;
+}
+
+function renderReturnedGoods() {
+  const rows = document.getElementById("returned-goods-rows");
+  const status = document.getElementById("return-status");
+  rows.replaceChildren();
+
+  let returnedGoods;
+  try {
+    returnedGoods = readReturnedGoods();
+  } catch (error) {
+    status.textContent = T[lang].returnLoadError;
+    return;
+  }
+
+  status.textContent = "";
+  if (returnedGoods.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.textContent = T[lang].returnEmpty;
+    row.appendChild(cell);
+    rows.appendChild(row);
+    return;
+  }
+
+  returnedGoods.slice().reverse().forEach(item => {
+    const row = document.createElement("tr");
+    [item.item, item.quantity, item.date, item.reason].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    rows.appendChild(row);
+  });
+}
+
+function recordReturnedGoods(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const item = {
+    item: String(formData.get("item")).trim(),
+    quantity: Number(formData.get("quantity")),
+    date: String(formData.get("date")),
+    reason: String(formData.get("reason")).trim()
+  };
+  const status = document.getElementById("return-status");
+  if (!item.item || !item.reason || !Number.isInteger(item.quantity) || item.quantity < 1 || !item.date) {
+    status.textContent = T[lang].returnSaveError;
+    return;
+  }
+
+  let returnedGoods;
+  try {
+    returnedGoods = readReturnedGoods();
+    returnedGoods.push(item);
+    localStorage.setItem("returnedGoods", JSON.stringify(returnedGoods));
+  } catch (error) {
+    status.textContent = T[lang].returnSaveError;
+    return;
+  }
+
+  form.reset();
+  form.elements.date.value = getLocalDateValue();
+  renderReturnedGoods();
+}
+
+function readMedicineOrders() {
+  const orders = JSON.parse(localStorage.getItem("medicineOrders") || "[]");
+  if (!Array.isArray(orders) || orders.some(order =>
+    !order || typeof order.item !== "string" || typeof order.date !== "string" ||
+    !Number.isInteger(order.quantity) || order.quantity < 1 ||
+    !["pending", "received"].includes(order.status)
+  )) {
+    throw new Error("Medicine order data is invalid.");
+  }
+  return orders;
+}
+
+function readStockLevels() {
+  const stockLevels = JSON.parse(localStorage.getItem("medicineStock") || "{}");
+  if (!stockLevels || typeof stockLevels !== "object" || Array.isArray(stockLevels) ||
+    Object.values(stockLevels).some(quantity => !Number.isInteger(quantity) || quantity < 0)) {
+    throw new Error("Medicine stock data is invalid.");
+  }
+  return stockLevels;
+}
+
+function getMedicineStock(card) {
+  const stockLabel = card.querySelector('[data-i18n="stock"]');
+  const stockParagraph = stockLabel?.parentElement;
+  const stockMatch = stockParagraph?.textContent.match(/[\d,]+/);
+  if (!stockParagraph || !stockMatch) {
+    throw new Error(`Medicine "${card.querySelector("h2")?.textContent}" is missing its stock.`);
+  }
+  return Number(stockMatch[0].replace(/,/g, ""));
+}
+
+function setMedicineStock(card, quantity) {
+  const stockLabel = card.querySelector('[data-i18n="stock"]');
+  const stockParagraph = stockLabel?.parentElement;
+  if (!stockParagraph || !stockLabel) {
+    throw new Error(`Medicine "${card.querySelector("h2")?.textContent}" is missing its stock label.`);
+  }
+  stockParagraph.replaceChildren(stockLabel, document.createTextNode(`: ${quantity}`));
+}
+
+function applySavedStockLevels() {
+  const stockLevels = readStockLevels();
+  document.querySelectorAll("#medicines .medicine-item").forEach(card => {
+    const name = card.querySelector("h2").textContent.trim();
+    if (Object.prototype.hasOwnProperty.call(stockLevels, name)) {
+      setMedicineStock(card, stockLevels[name]);
+    }
+  });
+}
+
+function renderMedicineOrders() {
+  const select = document.getElementById("medicine-order-item");
+  const rows = document.getElementById("medicine-order-rows");
+  const status = document.getElementById("medicine-order-status");
+  if (!select || !rows || !status) return;
+
+  const selectedItem = select.value;
+  select.replaceChildren();
+  document.querySelectorAll("#medicines .medicine-item h2").forEach(heading => {
+    const option = document.createElement("option");
+    option.value = heading.textContent.trim();
+    option.textContent = option.value;
+    select.appendChild(option);
+  });
+  if (Array.from(select.options).some(option => option.value === selectedItem)) {
+    select.value = selectedItem;
+  }
+
+  rows.replaceChildren();
+  let orders;
+  try {
+    orders = readMedicineOrders();
+  } catch (error) {
+    console.error("Could not load medicine orders.", error);
+    status.textContent = T[lang].orderLoadError;
+    return;
+  }
+
+  status.textContent = "";
+  if (orders.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.textContent = T[lang].orderEmpty;
+    row.appendChild(cell);
+    rows.appendChild(row);
+    return;
+  }
+
+  orders.slice().reverse().forEach((order, reverseIndex) => {
+    const row = document.createElement("tr");
+    [order.item, order.quantity, order.date].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    const statusCell = document.createElement("td");
+    if (order.status === "received") {
+      const receivedStatus = document.createElement("span");
+      receivedStatus.className = "order-received";
+      receivedStatus.textContent = `✓ ${T[lang].orderReceived}`;
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "order-delete-button";
+      deleteButton.dataset.orderIndex = String(orders.length - 1 - reverseIndex);
+      deleteButton.setAttribute("aria-label", `${T[lang].deleteReceivedOrder}: ${order.item}`);
+      deleteButton.textContent = `× ${T[lang].deleteReceivedOrder}`;
+      statusCell.append(receivedStatus, deleteButton);
+    } else {
+      const receiveButton = document.createElement("button");
+      receiveButton.type = "button";
+      receiveButton.className = "order-receive-button";
+      receiveButton.dataset.orderIndex = String(orders.length - 1 - reverseIndex);
+      receiveButton.setAttribute("aria-label", `${T[lang].markOrderReceived}: ${order.item}`);
+      receiveButton.innerHTML = `<span aria-hidden="true">+</span> ${T[lang].markOrderReceived}`;
+      statusCell.appendChild(receiveButton);
+    }
+    row.appendChild(statusCell);
+    rows.appendChild(row);
+  });
+}
+
+function recordMedicineOrder(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const formData = new FormData(form);
+  const order = {
+    item: String(formData.get("item") || "").trim(),
+    quantity: Number(formData.get("quantity")),
+    date: String(formData.get("date") || ""),
+    status: "pending"
+  };
+  const status = document.getElementById("medicine-order-status");
+  if (!order.item || !order.date || !Number.isInteger(order.quantity) || order.quantity < 1) {
+    status.textContent = T[lang].orderSaveError;
+    return;
+  }
+
+  try {
+    const orders = readMedicineOrders();
+    orders.push(order);
+    localStorage.setItem("medicineOrders", JSON.stringify(orders));
+  } catch (error) {
+    console.error("Could not save medicine order.", error);
+    status.textContent = T[lang].orderSaveError;
+    return;
+  }
+
+  form.reset();
+  form.elements.date.value = getLocalDateValue();
+  renderMedicineOrders();
+  status.textContent = T[lang].orderSaved;
+}
+
+function receiveMedicineOrder(event) {
+  const deleteButton = event.target.closest(".order-delete-button");
+  if (deleteButton) {
+    deleteReceivedMedicineOrder(deleteButton);
+    return;
+  }
+
+  const button = event.target.closest(".order-receive-button");
+  if (!button) return;
+
+  const status = document.getElementById("medicine-order-status");
+  const orderIndex = Number(button.dataset.orderIndex);
+  try {
+    const orders = readMedicineOrders();
+    const order = orders[orderIndex];
+    if (!order || order.status !== "pending") {
+      throw new Error("The selected medicine order is no longer pending.");
+    }
+
+    const card = Array.from(document.querySelectorAll("#medicines .medicine-item"))
+      .find(medicine => medicine.querySelector("h2").textContent.trim() === order.item);
+    if (!card) {
+      throw new Error(`Ordered medicine "${order.item}" was not found in inventory.`);
+    }
+
+    const stockLevels = readStockLevels();
+    const currentStock = Object.prototype.hasOwnProperty.call(stockLevels, order.item)
+      ? stockLevels[order.item]
+      : getMedicineStock(card);
+    const updatedStock = currentStock + order.quantity;
+    order.status = "received";
+    order.receivedDate = getLocalDateValue();
+
+    localStorage.setItem("medicineStock", JSON.stringify({ ...stockLevels, [order.item]: updatedStock }));
+    localStorage.setItem("medicineOrders", JSON.stringify(orders));
+    setMedicineStock(card, updatedStock);
+    renderOutOfStock();
+    renderMedicineOrders();
+    status.textContent = T[lang].orderReceived;
+  } catch (error) {
+    console.error("Could not mark medicine order as received.", error);
+    status.textContent = T[lang].orderReceiveError;
+  }
+}
+
+function deleteReceivedMedicineOrder(button) {
+  const orderIndex = Number(button.dataset.orderIndex);
+  if (!window.confirm(T[lang].confirmDeleteReceivedOrder)) return;
+
+  const status = document.getElementById("medicine-order-status");
+  try {
+    const orders = readMedicineOrders();
+    const order = orders[orderIndex];
+    if (!order || order.status !== "received") {
+      throw new Error("Only a received medicine order can be deleted.");
+    }
+
+    orders.splice(orderIndex, 1);
+    localStorage.setItem("medicineOrders", JSON.stringify(orders));
+    renderMedicineOrders();
+    status.textContent = T[lang].receivedOrderDeleted;
+  } catch (error) {
+    console.error("Could not delete received medicine order.", error);
+    status.textContent = T[lang].deleteOrderError;
+  }
+}
+
+function renderOutOfStock() {
+  const rows = document.getElementById("out-of-stock-rows");
+  if (!rows) return;
+  rows.replaceChildren();
+  const unavailable = Array.from(document.querySelectorAll("#medicines .medicine-item"))
+    .map(card => {
+      const priceText = card.querySelector('[data-i18n="price"]')?.parentElement?.textContent.match(/[\d,]+/);
+      if (!priceText) {
+        throw new Error(`Inventory item "${card.querySelector("h2")?.textContent}" is missing its price.`);
+      }
+      return {
+        name: card.querySelector("h2").textContent.trim(),
+        stock: getMedicineStock(card),
+        price: Number(priceText[0].replace(/,/g, ""))
+      };
+    })
+    .filter(item => item.stock === 0);
+
+  if (unavailable.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.textContent = T[lang].noOutOfStock;
+    row.appendChild(cell);
+    rows.appendChild(row);
+    return;
+  }
+
+  unavailable.forEach(item => {
+    const row = document.createElement("tr");
+    [item.name, item.stock, `${item.price.toLocaleString("en-US")} IQD`].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    rows.appendChild(row);
+  });
+}
+
+function createProductCard(product) {
+  const card = document.createElement("article");
+  card.className = "medicine-item";
+  card.dataset.productId = String(product.product_id);
+  card.dataset.productType = product.product_type;
+
+  const name = document.createElement("h2");
+  name.textContent = product.product_name;
+  card.appendChild(name);
+
+  if (product.product_type === "skin_care" || product.product_type === "oral_care") {
+    const category = document.createElement("p");
+    category.dataset.i18n = product.product_type === "skin_care" ? "skinCareItem" : "mouthCareItem";
+    card.appendChild(category);
+  } else {
+    const stock = document.createElement("p");
+    const stockLabel = document.createElement("span");
+    stockLabel.dataset.i18n = "stock";
+    stock.append(stockLabel, document.createTextNode(`: ${Number(product.stock)}`));
+    card.appendChild(stock);
+  }
+
+  const price = document.createElement("p");
+  const priceLabel = document.createElement("span");
+  priceLabel.dataset.i18n = "price";
+  price.append(priceLabel, document.createTextNode(`: ${Number(product.unit_price).toLocaleString("en-US")} IQD`));
+  card.appendChild(price);
+
+  const buyButton = document.createElement("button");
+  buyButton.type = "button";
+  buyButton.className = "product-buy-button";
+  buyButton.dataset.buyProduct = String(product.product_id);
+  buyButton.dataset.i18n = Number(product.stock) > 0 ? "buyProduct" : "outOfStock";
+  buyButton.disabled = Number(product.stock) <= 0;
+  buyButton.textContent = T[lang][buyButton.dataset.i18n];
+  card.appendChild(buyButton);
+  return card;
+}
+
+function renderProductCards() {
+  const medicineList = document.getElementById("medicine-list");
+  const careList = document.getElementById("skin-mouth-list");
+  medicineList.replaceChildren();
+  careList.replaceChildren();
+
+  inventoryProducts.forEach(product => {
+    const card = createProductCard(product);
+    if (product.product_type === "skin_care" || product.product_type === "oral_care") {
+      careList.appendChild(card);
+    } else {
+      medicineList.appendChild(card);
+    }
+  });
+}
+
+async function renderExpiredBatches() {
+  const rows = document.getElementById("expired-batch-rows");
+  const status = document.getElementById("expired-status");
+  try {
+    const response = await fetch("api/expired.php");
+    if (!response.ok) throw new Error(`Expired-batch API returned HTTP ${response.status}`);
+    const batches = await response.json();
+    rows.replaceChildren();
+    status.textContent = "";
+    if (batches.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 4;
+      cell.textContent = T[lang].noExpiredItems;
+      row.appendChild(cell);
+      rows.appendChild(row);
+      return;
+    }
+
+    batches.forEach(batch => {
+      const row = document.createElement("tr");
+      [batch.product_name, batch.expiry_date, batch.quantity, T[lang].expiredStatus].forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+      });
+      rows.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Could not load expired batches.", error);
+    status.textContent = T[lang].expiredLoadError;
+  }
+}
+
+async function renderMedicineImages() {
+  const cards = Array.from(document.querySelectorAll(".medicine-item"));
+  let nextCard = 0;
+
+  function showUnavailable(card) {
+    const status = document.createElement("p");
+    status.className = "medicine-photo-unavailable";
+    status.textContent = T[lang].photoUnavailable;
+    card.prepend(status);
+  }
+
+  function showImage(card, product, imageUrl, creditUrl, license) {
+    const image = document.createElement("img");
+    image.className = "medicine-image";
+    image.alt = `Photo for ${product.product_name}`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.src = imageUrl;
+    card.prepend(image);
+
+    if (creditUrl) {
+      const credit = document.createElement("a");
+      credit.className = "medicine-photo-credit";
+      credit.href = creditUrl;
+      credit.target = "_blank";
+      credit.rel = "noopener noreferrer";
+      credit.textContent = `Wikimedia Commons · ${license || "license details"}`;
+      card.insertBefore(credit, image.nextSibling);
+      image.onerror = () => {
+        console.error(`Could not display the Commons photo for "${product.product_name}".`);
+        image.remove();
+        credit.remove();
+        showUnavailable(card);
+      };
+    } else {
+      image.onerror = () => {
+        console.error(`Could not display the product photo for "${product.product_name}".`);
+        image.remove();
+        showUnavailable(card);
+      };
+    }
+  }
+
+  async function loadNextPhoto() {
+    while (nextCard < cards.length) {
+      const card = cards[nextCard++];
+      const product = inventoryProducts.find(item => Number(item.product_id) === Number(card.dataset.productId));
+      if (!product) continue;
+
+      if (product.image_url) {
+        showImage(card, product, product.image_url, product.image_credit_url, product.image_license);
+        continue;
+      }
+
+      try {
+        const isCareProduct = product.product_type === "skin_care" || product.product_type === "oral_care";
+        const searches = [
+          `${product.product_name} filemime:image`,
+          isCareProduct
+            ? "skin care cosmetics product packaging filemime:image"
+            : "medicine pills tablet packaging filemime:image"
+        ];
+        let photo;
+
+        for (const search of searches) {
+          const url = new URL("https://commons.wikimedia.org/w/api.php");
+          url.search = new URLSearchParams({
+            action: "query",
+            generator: "search",
+            gsrsearch: search,
+            gsrnamespace: "6",
+            gsrlimit: "50",
+            prop: "imageinfo",
+            iiprop: "url|extmetadata",
+            iiurlwidth: "600",
+            format: "json",
+            origin: "*"
+          }).toString();
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`Wikimedia Commons returned HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          photo = Object.values(data.query?.pages || {}).find(page => {
+            const info = page.imageinfo?.[0];
+            return info?.thumburl
+              && /\.(jpe?g|png|webp)$/i.test(page.title);
+          });
+          if (photo) break;
+        }
+
+        if (!photo) throw new Error(`No representative photo found for ${product.product_name}`);
+
+        const info = photo.imageinfo[0];
+        const creditUrl = `https://commons.wikimedia.org/wiki/${encodeURIComponent(photo.title.replace(/ /g, "_"))}`;
+        const license = info.extmetadata?.LicenseShortName?.value || "license details";
+        product.image_url = info.thumburl;
+        product.image_credit_url = creditUrl;
+        product.image_license = license;
+
+        try {
+          const saveResponse = await fetch("api/save-image.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              product_id: product.product_id,
+              image_url: product.image_url,
+              image_credit_url: creditUrl,
+              image_license: license
+            })
+          });
+          if (!saveResponse.ok) {
+            throw new Error(`Image-save API returned HTTP ${saveResponse.status}`);
+          }
+        } catch (error) {
+          console.error(`Could not cache the image for "${product.product_name}" in the database.`, error);
+        }
+
+        showImage(card, product, product.image_url, creditUrl, license);
+      } catch (error) {
+        console.error(`Could not load an image for "${product.product_name}".`, error);
+        showUnavailable(card);
+      }
+    }
+  }
+
+  return Promise.all(Array.from({ length: 4 }, () => loadNextPhoto()));
+}
+
+async function loadCatalog() {
+  const status = document.getElementById("catalog-status");
+  try {
+    const response = await fetch("api/products.php");
+    if (!response.ok) throw new Error(`Product API returned HTTP ${response.status}`);
+    inventoryProducts = await response.json();
+    if (!Array.isArray(inventoryProducts)) throw new Error("The product API response is invalid.");
+
+    renderProductCards();
+    catalogLoaded = true;
+    setLang(lang);
+    renderInventorySummary();
+    renderCheckoutProductOptions();
+    renderCheckoutCart();
+    renderOutOfStock();
+    renderMedicineOrders();
+    renderExpiredBatches();
+    renderMedicineImages().catch(error => console.error("Could not load product images.", error));
+  } catch (error) {
+    console.error("Could not load the product catalog.", error);
+    status.textContent = T[lang].catalogLoadError;
+  }
+}
+
+function renderInventorySummary() {
+  const medicines = Array.from(document.querySelectorAll("#medicines .medicine-item"));
+  const skinMouthItems = document.querySelectorAll("#skin-mouth .medicine-item");
+  document.getElementById("skin-mouth-count").textContent = String(skinMouthItems.length);
+  document.getElementById("inventory-medicine-count").textContent = String(medicines.length + skinMouthItems.length);
+  const totalStock = medicines.reduce((sum, medicine) => sum + getMedicineStock(medicine), 0);
+  document.getElementById("inventory-total-stock").textContent = totalStock.toLocaleString("en-US");
+}
+
+function renderCheckoutProductOptions() {
+  const select = document.getElementById("checkout-product");
+  if (!select) return;
+  const previousValue = select.value;
+  select.replaceChildren();
+  const availableProducts = inventoryProducts.filter(product => Number(product.stock) > 0);
+  availableProducts.forEach(product => {
+    const option = document.createElement("option");
+    option.value = String(product.product_id);
+    option.textContent = `${product.product_name} (${Number(product.stock)})`;
+    select.appendChild(option);
+  });
+  if (availableProducts.some(product => String(product.product_id) === previousValue)) {
+    select.value = previousValue;
+  }
+  select.disabled = availableProducts.length === 0;
+  if (availableProducts.length === 0) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = T[lang].noProductsAvailable;
+    select.appendChild(option);
+  }
+}
+
+function renderCheckoutCart() {
+  const rows = document.getElementById("checkout-cart-rows");
+  const totalElement = document.getElementById("checkout-total");
+  const checkoutButton = document.getElementById("checkout-button");
+  if (!rows || !totalElement || !checkoutButton) return;
+
+  rows.replaceChildren();
+  if (checkoutCart.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = T[lang].cartEmpty;
+    row.appendChild(cell);
+    rows.appendChild(row);
+  }
+
+  let total = 0;
+  checkoutCart.forEach(item => {
+    const product = inventoryProducts.find(candidate => Number(candidate.product_id) === item.product_id);
+    if (!product) return;
+    const unitPrice = Number(product.unit_price);
+    const lineTotal = unitPrice * item.quantity;
+    total += lineTotal;
+    const row = document.createElement("tr");
+    [product.product_name, item.quantity, `${unitPrice.toLocaleString("en-US")} IQD`, `${lineTotal.toLocaleString("en-US")} IQD`]
+      .forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        row.appendChild(cell);
+      });
+    const actionCell = document.createElement("td");
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.dataset.removeProduct = String(item.product_id);
+    removeButton.textContent = T[lang].remove;
+    actionCell.appendChild(removeButton);
+    row.appendChild(actionCell);
+    rows.appendChild(row);
+  });
+
+  totalElement.textContent = `${total.toLocaleString("en-US")} IQD`;
+  checkoutButton.disabled = checkoutCart.length === 0;
+}
+
+function addProductToCart(productId) {
+  const product = inventoryProducts.find(item => Number(item.product_id) === productId);
+  const status = document.getElementById("checkout-status");
+  if (!product || Number(product.stock) < 1) {
+    status.textContent = T[lang].checkoutStockError;
+    return;
+  }
+
+  const cartItem = checkoutCart.find(item => item.product_id === productId);
+  if ((cartItem?.quantity || 0) + 1 > Number(product.stock)) {
+    status.textContent = T[lang].checkoutStockError;
+  } else if (cartItem) {
+    cartItem.quantity += 1;
+    status.textContent = "";
+  } else {
+    checkoutCart.push({ product_id: productId, quantity: 1 });
+    status.textContent = "";
+  }
+
+  renderCheckoutCart();
+  showPage("sales", document.querySelector('nav button[data-page="sales"]'));
+}
+
+function addCheckoutItem(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const productId = Number(form.elements.product_id.value);
+  const quantity = Number(form.elements.quantity.value);
+  const product = inventoryProducts.find(item => Number(item.product_id) === productId);
+  const currentQuantity = checkoutCart.find(item => item.product_id === productId)?.quantity || 0;
+  const status = document.getElementById("checkout-status");
+
+  if (!product || !Number.isInteger(quantity) || quantity < 1 ||
+    currentQuantity + quantity > Number(product.stock)) {
+    status.textContent = T[lang].checkoutStockError;
+    return;
+  }
+
+  if (currentQuantity > 0) {
+    checkoutCart.find(item => item.product_id === productId).quantity += quantity;
+  } else {
+    checkoutCart.push({ product_id: productId, quantity });
+  }
+  form.elements.quantity.value = "1";
+  status.textContent = "";
+  renderCheckoutCart();
+}
+
+async function completeCheckout() {
+  const status = document.getElementById("checkout-status");
+  const button = document.getElementById("checkout-button");
+  if (checkoutCart.length === 0) {
+    status.textContent = T[lang].cartEmpty;
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "";
+  try {
+    const response = await fetch("api/sales.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: checkoutCart })
+    });
+    const result = await response.json();
+    if (response.status === 409 && result.error === "insufficient_stock") {
+      status.textContent = T[lang].checkoutStockError;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || `Checkout API returned HTTP ${response.status}`);
+
+    checkoutCart = [];
+    renderCheckoutCart();
+    status.textContent = `${T[lang].checkoutSuccess} #${result.sale_id} — ${Number(result.total_amount).toLocaleString("en-US")} IQD`;
+    await Promise.all([loadCatalog(), loadSalesHistory()]);
+  } catch (error) {
+    console.error("Could not complete checkout.", error);
+    status.textContent = T[lang].checkoutError;
+  } finally {
+    button.disabled = checkoutCart.length === 0;
+  }
+}
+
+async function loadSalesHistory() {
+  const status = document.getElementById("sales-status");
+  try {
+    const response = await fetch("api/sales.php");
+    if (!response.ok) throw new Error(`Sales API returned HTTP ${response.status}`);
+    const result = await response.json();
+    if (!Array.isArray(result.sales)) throw new Error("The sales API response is invalid.");
+    salesRecords = result.sales;
+    salesLoaded = true;
+    status.textContent = "";
+    renderActualSales();
+  } catch (error) {
+    console.error("Could not load sales history.", error);
+    status.textContent = T[lang].salesLoadError;
+  }
+}
+
+function renderActualSales() {
+  if (!salesLoaded) return;
+  const rows = document.getElementById("sales-rows");
+  const dailyRows = document.getElementById("report-daily-sales");
+  const transactionRows = document.getElementById("report-daily-transactions");
+  const dateFilter = document.getElementById("report-date-filter");
+  rows.replaceChildren();
+
+  const saleTotals = new Map();
+  const dailyTotals = new Map();
+  salesRecords.forEach(sale => {
+    const saleId = String(sale.sale_id);
+    const saleDate = String(sale.sale_date);
+    const quantity = Number(sale.quantity);
+    const unitPrice = Number(sale.unit_price);
+    const lineTotal = Number(sale.line_total);
+    const saleTotal = Number(sale.total_amount);
+    if (!saleTotals.has(saleId)) {
+      saleTotals.set(saleId, { id: saleId, date: saleDate, total: saleTotal });
+    }
+    const day = dailyTotals.get(saleDate) || { date: saleDate, count: 0, quantity: 0, amount: 0, saleIds: new Set() };
+    day.quantity += quantity;
+    if (!day.saleIds.has(saleId)) {
+      day.count += 1;
+      day.amount += saleTotal;
+      day.saleIds.add(saleId);
+    }
+    dailyTotals.set(saleDate, day);
+
+    const row = document.createElement("tr");
+    [
+      saleId,
+      new Date(`${saleDate}T00:00:00`).toLocaleDateString("en-GB"),
+      String(sale.sale_time).slice(0, 5),
+      sale.product_name,
+      quantity,
+      `${unitPrice.toLocaleString("en-US")} IQD`,
+      `${lineTotal.toLocaleString("en-US")} IQD`
+    ].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    rows.appendChild(row);
+  });
+
+  if (salesRecords.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7;
+    cell.textContent = T[lang].salesEmpty;
+    row.appendChild(cell);
+    rows.appendChild(row);
+  }
+
+  const salesList = Array.from(saleTotals.values());
+  const totalSalesAmount = salesList.reduce((sum, sale) => sum + sale.total, 0);
+  const itemsSold = salesRecords.reduce((sum, sale) => sum + Number(sale.quantity), 0);
+  const today = getLocalDateValue();
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = [
+    yesterdayDate.getFullYear(),
+    String(yesterdayDate.getMonth() + 1).padStart(2, "0"),
+    String(yesterdayDate.getDate()).padStart(2, "0")
+  ].join("-");
+  const weekStartDate = new Date();
+  weekStartDate.setDate(weekStartDate.getDate() - ((weekStartDate.getDay() + 6) % 7));
+  const weekStart = [
+    weekStartDate.getFullYear(),
+    String(weekStartDate.getMonth() + 1).padStart(2, "0"),
+    String(weekStartDate.getDate()).padStart(2, "0")
+  ].join("-");
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const sumSince = date => salesList
+    .filter(sale => sale.date >= date)
+    .reduce((sum, sale) => sum + sale.total, 0);
+
+  document.getElementById("report-today-sales").textContent = `${sumSince(today).toLocaleString("en-US")} IQD`;
+  document.getElementById("report-yesterday-sales").textContent =
+    `${salesList.filter(sale => sale.date === yesterday).reduce((sum, sale) => sum + sale.total, 0).toLocaleString("en-US")} IQD`;
+  document.getElementById("report-week-sales").textContent = `${sumSince(weekStart).toLocaleString("en-US")} IQD`;
+  document.getElementById("report-month-sales").textContent = `${sumSince(monthStart).toLocaleString("en-US")} IQD`;
+  document.getElementById("report-sales-count").textContent = String(salesList.length);
+  document.getElementById("report-items-sold").textContent = String(itemsSold);
+  document.getElementById("report-medicine-count").textContent =
+    String(document.querySelectorAll("#medicine-list .medicine-item, #skin-mouth-list .medicine-item").length);
+
+  const selectedDate = dateFilter.value;
+  dateFilter.replaceChildren();
+  const allDaysOption = document.createElement("option");
+  allDaysOption.value = "all";
+  allDaysOption.textContent = T[lang].allDays;
+  dateFilter.appendChild(allDaysOption);
+  Array.from(dailyTotals.values())
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .forEach(day => {
+      const date = new Date(`${day.date}T00:00:00`);
+      const option = document.createElement("option");
+      option.value = day.date;
+      option.textContent = `${date.toLocaleDateString("en-GB")} — ${T[lang].weekdays[date.getDay()]}`;
+      dateFilter.appendChild(option);
+    });
+  dateFilter.value = Array.from(dateFilter.options).some(option => option.value === selectedDate)
+    ? selectedDate
+    : "all";
+
+  const activeDate = dateFilter.value;
+  const matchingDays = Array.from(dailyTotals.values())
+    .filter(day => activeDate === "all" || day.date === activeDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const matchingSales = salesRecords.filter(sale => activeDate === "all" || sale.sale_date === activeDate);
+  transactionRows.replaceChildren();
+  matchingSales.forEach(sale => {
+    const row = document.createElement("tr");
+    [
+      sale.sale_id,
+      sale.product_name,
+      sale.quantity,
+      `${Number(sale.unit_price).toLocaleString("en-US")} IQD`,
+      `${Number(sale.line_total).toLocaleString("en-US")} IQD`
+    ].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    transactionRows.appendChild(row);
+  });
+  document.getElementById("report-daily-total").textContent =
+    `${matchingDays.reduce((sum, day) => sum + day.amount, 0).toLocaleString("en-US")} IQD`;
+  dailyRows.replaceChildren();
+  if (matchingDays.length === 0) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 6;
+    cell.textContent = T[lang].noSalesForDay;
+    row.appendChild(cell);
+    dailyRows.appendChild(row);
+  }
+  matchingDays.forEach(day => {
+    const date = new Date(`${day.date}T00:00:00`);
+    const row = document.createElement("tr");
+    [
+      date.toLocaleDateString("en-GB"),
+      T[lang].weekdays[date.getDay()],
+      day.count,
+      day.quantity,
+      `${day.amount.toLocaleString("en-US")} IQD`,
+      `${totalSalesAmount ? (day.amount / totalSalesAmount * 100).toFixed(1) : "0.0"}%`
+    ].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    dailyRows.appendChild(row);
+  });
+}
+
+function tick() {
+  const d = new Date();
+  const locale = lang === "ckb" ? "ckb-IQ" : "en-GB";
+  document.getElementById("clock").textContent =
+    d.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    + "  —  " + d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+}
+setInterval(tick, 1000);
+tick();
+    setLang(lang);
+    document.getElementById("return-form").addEventListener("submit", recordReturnedGoods);
+    document.getElementById("medicine-order-form").addEventListener("submit", recordMedicineOrder);
+    document.getElementById("medicine-order-rows").addEventListener("click", receiveMedicineOrder);
+    document.getElementById("checkout-form").addEventListener("submit", addCheckoutItem);
+    ["medicine-list", "skin-mouth-list"].forEach(listId => {
+      document.getElementById(listId).addEventListener("click", event => {
+        const button = event.target.closest("[data-buy-product]");
+        if (button && !button.disabled) {
+          addProductToCart(Number(button.dataset.buyProduct));
+        }
+      });
+    });
+    document.getElementById("checkout-cart-rows").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-product]");
+      if (!button) return;
+      const productId = Number(button.dataset.removeProduct);
+      checkoutCart = checkoutCart.filter(item => item.product_id !== productId);
+      renderCheckoutCart();
+    });
+    document.getElementById("checkout-button").addEventListener("click", completeCheckout);
+    document.getElementById("report-date-filter").addEventListener("change", renderActualSales);
+    document.getElementById("return-form").elements.date.value = getLocalDateValue();
+    document.getElementById("medicine-order-form").elements.date.value = getLocalDateValue();
+    renderMedicineOrders();
+    renderOutOfStock();
+    checkLoginSession();
+  </script>
+
+</body>
+</html>
